@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruta Comercial — Agencias Automotrices Santa Fe CDMX - AD @ DTC</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #080b10;
+      --panel: #0f1724;
+      --panel-2: #111827;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --line: rgba(148, 163, 184, 0.22);
+      --high: #ff4d4d;
+      --medium: #f59e0b;
+      --accent: #22d3ee;
+      --green: #10b981;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top left, #102033 0, #080b10 38%, #05070b 100%);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    header {
+      padding: 22px 28px 16px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(8, 11, 16, 0.88);
+      backdrop-filter: blur(10px);
+      position: relative;
+      z-index: 5;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 3vw, 34px);
+      letter-spacing: -0.03em;
+    }
+
+    header p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 1100px;
+      line-height: 1.5;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: minmax(330px, 420px) 1fr;
+      min-height: calc(100vh - 112px);
+    }
+
+    aside {
+      background: linear-gradient(180deg, rgba(15, 23, 36, 0.98), rgba(8, 11, 16, 0.98));
+      border-right: 1px solid var(--line);
+      padding: 20px;
+      overflow: auto;
+      max-height: calc(100vh - 112px);
+    }
+
+    #map {
+      width: 100%;
+      height: calc(100vh - 112px);
+      background: #05070b;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric {
+      background: rgba(17, 24, 39, 0.82);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 26px;
+      letter-spacing: -0.04em;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 20px 0 10px;
+      color: #f8fafc;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .legend {
+      display: grid;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 99px;
+      display: inline-block;
+      box-shadow: 0 0 16px currentColor;
+    }
+    .dot.high { background: var(--high); color: var(--high); }
+    .dot.medium { background: var(--medium); color: var(--medium); }
+    .dot.route { background: var(--accent); color: var(--accent); }
+
+    .agency-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .agency {
+      cursor: pointer;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: rgba(17, 24, 39, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      transition: 0.18s ease;
+    }
+
+    .agency:hover {
+      transform: translateY(-1px);
+      border-color: rgba(34, 211, 238, 0.55);
+      background: rgba(15, 23, 42, 0.96);
+    }
+
+    .agency-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .agency-name {
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .badge {
+      white-space: nowrap;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .badge.high {
+      background: rgba(255, 77, 77, 0.14);
+      color: #fecaca;
+      border: 1px solid rgba(255, 77, 77, 0.5);
+    }
+
+    .badge.medium {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+
+    .agency-meta {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .rank {
+      color: var(--accent);
+      font-weight: 800;
+      margin-right: 4px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: rgba(15, 23, 42, 0.86);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    button:hover, button.active {
+      border-color: var(--accent);
+      color: #cffafe;
+      background: rgba(8, 47, 73, 0.75);
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      padding: 12px;
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.5);
+      margin-top: 18px;
+    }
+
+    .popup h3 {
+      margin: 0 0 6px;
+      color: #111827;
+      font-size: 16px;
+    }
+    .popup p {
+      margin: 4px 0;
+      color: #1f2937;
+      line-height: 1.35;
+    }
+    .popup a {
+      color: #0369a1;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .leaflet-popup-content-wrapper,
+    .leaflet-popup-tip {
+      background: #f8fafc;
+    }
+
+    .heat-high {
+      filter: drop-shadow(0 0 14px rgba(255, 77, 77, 0.8));
+    }
+
+    .heat-medium {
+      filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.75));
+    }
+
+    @media (max-width: 980px) {
+      .dashboard { grid-template-columns: 1fr; }
+      aside { max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
+      #map { height: 72vh; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ruta Comercial — Agencias Automotrices Santa Fe CDMX - AD @ DTC</h1>
+    <p>Agencias automotrices priorizadas para visita física face to face. Intensidad comercial basada en prioridad, ticket potencial, señales de necesidad, capacidad económica y densidad por micro-corredor.</p>
+  </header>
+
+  <main class="dashboard">
+    <aside>
+      <div class="cards">
+        <div class="metric"><strong id="totalCount">21</strong><span>puntos mapeados</span></div>
+        <div class="metric"><strong>10</strong><span>prioridad alta</span></div>
+        <div class="metric"><strong>4</strong><span>micro-corredores</span></div>
+        <div class="metric"><strong>1–2</strong><span>días de ruta</span></div>
+      </div>
+
+      <div class="section-title">Filtros</div>
+      <div class="filters">
+        <button class="active" onclick="setFilter('all', this)">Todas</button>
+        <button onclick="setFilter('Alta', this)">Alta</button>
+        <button onclick="setFilter('Media', this)">Media</button>
+        <button onclick="fitRoute()">Ver ruta completa</button>
+      </div>
+
+      <div class="section-title">Leyenda</div>
+      <div class="legend">
+        <div class="legend-row"><span class="dot high"></span> Alta prioridad — intensidad 8 a 10</div>
+        <div class="legend-row"><span class="dot medium"></span> Media prioridad — intensidad 6 a 7</div>
+        <div class="legend-row"><span class="dot route"></span> Línea sugerida de recorrido</div>
+      </div>
+
+      <div class="section-title">Ranking de visita</div>
+      <div id="agencyList" class="agency-list"></div>
+
+      <div class="note">
+        <strong>Nota de precisión:</strong> las coordenadas fueron aproximadas desde las direcciones y links de Google Maps del archivo fuente. Donde el archivo indicaba “pendiente de validar”, el mapa usa ubicación estimada para visualización comercial. Validar coordenadas exactas antes de usarlo como fuente operativa final.
+      </div>
+    </aside>
+
+    <section id="map"></section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const agencies = [
+      {rank:1, name:'Mercedes-Benz Hermer Santa Fe', brand:'Mercedes-Benz', priority:'Alta', intensity:10, category:'Premium', lat:19.3677, lng:-99.2626, zone:'Vasco de Quiroga 3200', reason:'Máximo ticket + WhatsApp activo + 3 puntos en zona = dolor de coordinación y SLA', contact:'Gerente General o Gerente de Ventas', maps:'https://www.google.com/maps/search/Mercedes-Benz+Hermer+Vasco+de+Quiroga+3200'},
+      {rank:2, name:'CEVER Santa Fe', brand:'BMW / MINI / BMW Motorrad', priority:'Alta', intensity:10, category:'Premium', lat:19.3586, lng:-99.2782, zone:'Juan Salvador Agraz 101', reason:'Instalación premium referente; citas servicio y pruebas de manejo; domingo abierto', contact:'Gerente de Ventas o Gerente de Servicio', maps:'https://www.google.com/maps/search/CEVER+BMW+Santa+Fe+Agraz+101'},
+      {rank:3, name:'Nissan Surman Santa Fe', brand:'Nissan', priority:'Alta', intensity:9, category:'Volumen', lat:19.3626, lng:-99.2603, zone:'Vasco de Quiroga 3880', reason:'Volumen + digital maduro; domingo; grupo con otra unidad Peugeot', contact:'Responsable de BDC o Gerente de Ventas', maps:'https://www.google.com/maps/search/Nissan+Surman+Santa+Fe+Vasco+3880'},
+      {rank:4, name:'Chevrolet Chevy Santa Fe', brand:'Chevrolet', priority:'Alta', intensity:9, category:'Volumen', lat:19.3747, lng:-99.2519, zone:'Vasco de Quiroga 2109', reason:'WhatsApp confirmado = entrada rápida con ROI visible', contact:'Gerente de Ventas o Coordinador de Atención a Clientes', maps:'https://www.google.com/maps/search/Chevy+Santa+Fe+Vasco+2109'},
+      {rank:5, name:'Honda Santa Fe', brand:'Honda', priority:'Alta', intensity:9, category:'Volumen', lat:19.3591, lng:-99.2769, zone:'Juan Salvador Agraz 50', reason:'Corredor Agraz; alto tráfico; seminuevos y servicio', contact:'Gerente de Postventa o Gerente de Ventas', maps:'https://www.google.com/maps/search/Honda+Santa+Fe+Agraz+50'},
+      {rank:6, name:'Toyota Santa Fe', brand:'Toyota', priority:'Alta', intensity:9, category:'Volumen', lat:19.3594, lng:-99.2761, zone:'Juan Salvador Agraz 20', reason:'Vecino Honda; híbridos; alto volumen de cotizaciones', contact:'Gerente de Ventas o Responsable de CRM', maps:'https://www.google.com/maps/search/Toyota+Santa+Fe+Agraz+20'},
+      {rank:7, name:'Hyundai Santa Fe', brand:'Hyundai', priority:'Alta', intensity:8, category:'Volumen', lat:19.377835, lng:-99.249115, zone:'Vasco de Quiroga 2000', reason:'Grupo Continental; WhatsApp; cluster Vasco 2000', contact:'Gerente de Ventas; escalamiento a Continental', maps:'https://www.google.com/maps/search/Hyundai+Santa+Fe+Vasco+2000'},
+      {rank:8, name:'Audi Center Santa Fe', brand:'Audi', priority:'Alta', intensity:9, category:'Premium', lat:19.358783, lng:-99.277496, zone:'Juan Salvador Agraz 60', reason:'Premium; experiencia cliente exigente', contact:'Gerente de Ventas o Gerente de Servicio', maps:'https://www.google.com/maps/search/Audi+Center+Santa+Fe+Agraz+60'},
+      {rank:9, name:'BYD Santa Fe', brand:'BYD', priority:'Alta', intensity:8, category:'EV', lat:19.3693, lng:-99.2649, zone:'Prolongación Paseo de la Reforma 1200', reason:'EV; leads de alta intención; marca en inversión', contact:'Gerente General o Gerente de Ventas', maps:'https://www.google.com/maps/search/BYD+Santa+Fe+Reforma+1200'},
+      {rank:10, name:'Buick GMC Cadillac Premium Santa Fe', brand:'Buick / GMC / Cadillac', priority:'Alta', intensity:9, category:'Premium', lat:19.3745, lng:-99.2516, zone:'Vasco de Quiroga 2109', reason:'Mismo día que Chevy; ticket mayor', contact:'Gerente de Ventas premium', maps:'https://www.google.com/maps/search/Premium+Santa+Fe+Vasco+2109'},
+      {rank:11, name:'Volkswagen Santa Fe', brand:'Volkswagen', priority:'Media', intensity:7, category:'Volumen', lat:19.3588, lng:-99.2773, zone:'Juan Salvador Agraz 60', reason:'Gerencias expuestas; estructura madura', contact:'Gerente Servicio y Refacciones', maps:'https://www.google.com/maps/search/VW+Santa+Fe+Agraz+60'},
+      {rank:12, name:'Ford Santa Fe', brand:'Ford', priority:'Media', intensity:7, category:'Volumen', lat:19.3665, lng:-99.2557, zone:'Gómez Farías 307', reason:'MYLSA; pickups', contact:'Gerente de Ventas', maps:'https://www.google.com/maps/search/Ford+Santa+Fe+Gomez+Farias+307'},
+      {rank:13, name:'Kia Santa Fe', brand:'Kia', priority:'Media', intensity:7, category:'Volumen', lat:19.3691, lng:-99.2658, zone:'Prolongación Paseo de la Reforma 1130', reason:'3 líneas WhatsApp publicadas', contact:'Responsable WA / BDC', maps:'https://www.google.com/maps/search/Kia+Santa+Fe+Reforma+1130'},
+      {rank:14, name:'Mazda Santa Fe', brand:'Mazda', priority:'Media', intensity:6, category:'Volumen', lat:19.3617, lng:-99.2723, zone:'Mario Pani 400', reason:'Dos sedes = fricción citas', contact:'Responsable citas servicio', maps:'https://www.google.com/maps/search/Mazda+Santa+Fe+Mario+Pani+400'},
+      {rank:15, name:'Renault Santa Fe', brand:'Renault', priority:'Media', intensity:6, category:'Volumen', lat:19.3582, lng:-99.2786, zone:'Juan Salvador Agraz 87', reason:'EV + volumen en Agraz 87', contact:'Gerente de Ventas', maps:'https://www.google.com/maps/search/Renault+Santa+Fe+Agraz+87'},
+      {rank:16, name:'Peugeot Santa Fe', brand:'Peugeot', priority:'Media', intensity:6, category:'Volumen', lat:19.3623, lng:-99.2675, zone:'Antonio Dovali Jaime 115', reason:'Surman + Stellantis', contact:'Gerente de Seminuevos', maps:'https://www.google.com/maps/search/Peugeot+Santa+Fe+Dovali+Jaime+115'},
+      {rank:17, name:'Vehículos Santa Fe Jeep', brand:'Jeep / Dodge / RAM', priority:'Media', intensity:6, category:'SUV', lat:19.3580, lng:-99.2789, zone:'Juan Salvador Agraz 87', reason:'SUV ticket medio-alto', contact:'Gerente de Ventas', maps:'https://www.google.com/maps/search/Jeep+Santa+Fe+Agraz+87'},
+      {rank:18, name:'Suzuki Santa Fe', brand:'Suzuki', priority:'Media', intensity:6, category:'Volumen', lat:19.3585, lng:-99.2777, zone:'Juan Salvador Agraz 60', reason:'Volumen en cluster Agraz 60', contact:'Atención clientes / Ventas', maps:'https://www.google.com/maps/search/Suzuki+Santa+Fe+Agraz+60'},
+      {rank:19, name:'Lincoln Santa Fe', brand:'Lincoln', priority:'Media', intensity:7, category:'Premium', lat:19.3721, lng:-99.2737, zone:'Prolongación Paseo de la Reforma 621', reason:'Luxury MYLSA', contact:'Gerente de Ventas Lincoln', maps:'https://www.google.com/maps/search/Lincoln+Santa+Fe+Reforma+621'},
+      {rank:20, name:'MG Santa Fe', brand:'MG', priority:'Media', intensity:6, category:'EV/China', lat:19.3782, lng:-99.2484, zone:'Vasco de Quiroga 1800', reason:'Marca china en corredor Vasco', contact:'Gerente de Ventas', maps:'https://www.google.com/maps/search/MG+Santa+Fe+Vasco+1800'},
+      {rank:21, name:'GWM Santa Fe', brand:'GWM', priority:'Media', intensity:6, category:'EV/China', lat:19.3774, lng:-99.2495, zone:'Vasco de Quiroga 2000', reason:'Marca china en corredor Vasco', contact:'Gerente de Ventas', maps:'https://www.google.com/maps/search/GWM+Santa+Fe+Vasco+2000'}
+    ];
+
+    const map = L.map('map', { zoomControl: true, preferCanvas: true }).setView([19.366, -99.265], 14);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      subdomains: 'abcd',
+      maxZoom: 20
+    }).addTo(map);
+
+    const markers = [];
+    const routeLine = L.polyline(agencies.map(a => [a.lat, a.lng]), {
+      color: '#22d3ee',
+      weight: 2,
+      opacity: 0.7,
+      dashArray: '7, 10'
+    }).addTo(map);
+
+    function markerStyle(a) {
+      const color = a.priority === 'Alta' ? '#ff4d4d' : '#f59e0b';
+      return {
+        radius: 7 + a.intensity * 1.1,
+        fillColor: color,
+        color: '#f8fafc',
+        weight: 1.4,
+        opacity: 1,
+        fillOpacity: a.priority === 'Alta' ? 0.72 : 0.62,
+        className: a.priority === 'Alta' ? 'heat-high' : 'heat-medium'
+      };
+    }
+
+    function popupHtml(a) {
+      return `<div class="popup">
+        <h3>#${a.rank} — ${a.name}</h3>
+        <p><strong>Marca:</strong> ${a.brand}</p>
+        <p><strong>Prioridad:</strong> ${a.priority} · <strong>Intensidad:</strong> ${a.intensity}/10 · <strong>Categoría:</strong> ${a.category}</p>
+        <p><strong>Zona:</strong> ${a.zone}</p>
+        <p><strong>Razón:</strong> ${a.reason}</p>
+        <p><strong>Contacto ideal:</strong> ${a.contact}</p>
+        <p><a href="${a.maps}" target="_blank" rel="noopener">Abrir en Google Maps</a></p>
+      </div>`;
+    }
+
+    agencies.forEach((a) => {
+      const marker = L.circleMarker([a.lat, a.lng], markerStyle(a)).addTo(map);
+      marker.bindPopup(popupHtml(a));
+      marker.agency = a;
+      markers.push(marker);
+    });
+
+    function renderList(filter='all') {
+      const list = document.getElementById('agencyList');
+      list.innerHTML = '';
+      agencies
+        .filter(a => filter === 'all' || a.priority === filter)
+        .forEach(a => {
+          const item = document.createElement('div');
+          item.className = 'agency';
+          item.innerHTML = `
+            <div class="agency-head">
+              <div class="agency-name"><span class="rank">#${a.rank}</span>${a.name}</div>
+              <span class="badge ${a.priority === 'Alta' ? 'high' : 'medium'}">${a.priority}</span>
+            </div>
+            <div class="agency-meta">${a.brand} · ${a.zone}<br>Intensidad ${a.intensity}/10 · ${a.reason}</div>
+          `;
+          item.addEventListener('click', () => {
+            map.setView([a.lat, a.lng], 17, { animate: true });
+            const marker = markers.find(m => m.agency.name === a.name);
+            if (marker) marker.openPopup();
+          });
+          list.appendChild(item);
+        });
+    }
+
+    function setFilter(filter, btn) {
+      document.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      markers.forEach(m => {
+        if (filter === 'all' || m.agency.priority === filter) {
+          if (!map.hasLayer(m)) m.addTo(map);
+        } else {
+          if (map.hasLayer(m)) map.removeLayer(m);
+        }
+      });
+      renderList(filter);
+    }
+
+    function fitRoute() {
+      const group = L.featureGroup(markers);
+      map.fitBounds(group.getBounds().pad(0.12));
+    }
+
+    renderList();
+    fitRoute();
+  </script>
+</body>
+</html>
